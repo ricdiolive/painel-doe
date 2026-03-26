@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOE Oficial - Educação SP</title>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  background:#020617;
+  color:white;
+}
+
+header {
+  text-align:center;
+  padding:20px;
+  font-size:22px;
+  color:#00f7ff;
+  text-shadow:0 0 10px #00f7ff;
+}
+
+.controls {
+  text-align:center;
+  margin:10px;
+}
+
+input {
+  padding:10px;
+  border-radius:8px;
+  border:none;
+  width:80%;
+}
+
+button {
+  padding:10px;
+  margin-top:10px;
+  background:#00f7ff;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.container {
+  padding:15px;
+}
+
+.card {
+  background:#0f172a;
+  margin-bottom:15px;
+  padding:15px;
+  border-radius:12px;
+  box-shadow:0 0 10px #00f7ff;
+}
+
+a {
+  color:#38bdf8;
+  font-weight:bold;
+  text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>📢 DOE Oficial - Educação SP</header>
+
+<div class="controls">
+<input id="filtro" placeholder="Filtrar (ex: professor, atribuição, diretoria)">
+<br>
+<button onclick="carregarDOE()">🔄 Atualizar</button>
+</div>
+
+<div class="container" id="feed"></div>
+
+<script>
+
+// LINK OFICIAL DOE (busca)
+function gerarURL(){
+  let termo = document.getElementById("filtro").value || "Secretaria da Educação";
+  
+  return `https://doe.sp.gov.br/api/consulta?p=${encodeURIComponent(termo)}&secao=executivo`;
+}
+
+// PROXY (para evitar bloqueio)
+const proxy = "https://api.allorigins.win/get?url=";
+
+async function carregarDOE(){
+  const url = gerarURL();
+
+  try{
+    const response = await fetch(proxy + encodeURIComponent(url));
+    const data = await response.json();
+
+    let container = document.getElementById("feed");
+    container.innerHTML = "";
+
+    // SIMULAÇÃO DE PARSE (DOE não entrega JSON limpo)
+    let html = data.contents;
+
+    // filtrar manualmente palavras-chave relevantes
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, "text/html");
+
+    const resultados = doc.querySelectorAll("a");
+
+    let count = 0;
+
+    resultados.forEach(link => {
+      let texto = link.textContent;
+
+      if(
+        texto.toLowerCase().includes("educa") ||
+        texto.toLowerCase().includes("professor") ||
+        texto.toLowerCase().includes("diretoria")
+      ){
+        if(count < 15){
+          container.innerHTML += `
+            <div class="card">
+              <a href="${link.href}" target="_blank">${texto}</a>
+            </div>
+          `;
+          count++;
+        }
+      }
+    });
+
+    if(count === 0){
+      container.innerHTML = "<p>Nenhum resultado encontrado.</p>";
+    }
+
+  } catch(e){
+    document.getElementById("feed").innerHTML = "Erro ao carregar DOE.";
+  }
+}
+
+// carregar automático
+carregarDOE();
+
+</script>
+
+</body>
+</html>
